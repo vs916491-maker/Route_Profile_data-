@@ -9,7 +9,7 @@ import threading
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-from . import config
+from . import config, itiner_out
 from .pipeline import run
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -71,7 +71,8 @@ class App(tk.Tk):
         cb.bind("<<ComboboxSelected>>", lambda e: self._tmpl_changed())
         self.itl = ttk.Label(tp, text="ITINER template file")
         self.itl.pack(side="left", padx=(20, 0))
-        self.itin = tk.StringVar(value=self.cfg.get("itiner_template", ""))
+        # default: the template in the tool's 'templates' folder (shown relative to the tool folder)
+        self.itin = tk.StringVar(value=itiner_out.portable_path(itiner_out.find_template(self.cfg)))
         self.ite = ttk.Entry(tp, textvariable=self.itin, width=48)
         self.ite.pack(side="left", padx=6)
         self.itb = ttk.Button(tp, text="...", width=3, command=self._pick_itiner)
@@ -159,7 +160,7 @@ class App(tk.Tk):
         self.itl.configure(foreground="" if on else "grey")
 
     def _pick_itiner(self):
-        f = filedialog.askopenfilename(title="ITINER template (CAF track file)",
+        f = filedialog.askopenfilename(title="ITINER template (CAF track file)", initialdir=itiner_out.TEMPLATES_DIR,
                                        filetypes=[("ITINER template", "*.xls *.xlsx"), ("All", "*.*")])
         if f:
             self.itin.set(f)
@@ -228,9 +229,14 @@ class App(tk.Tk):
         self.cfg["ocr"] = self.ocr.get()
         self.cfg["sec_comment_column"] = self.cmt.get()
         self.cfg["output_template"] = self._tmpl_key()
-        self.cfg["itiner_template"] = self.itin.get().strip()
-        if self.cfg["output_template"] == "itiner" and not os.path.isfile(self.cfg["itiner_template"]):
-            raise ValueError("choose the ITINER template file (.xls or .xlsx) next to 'Output template'")
+        self.cfg["itiner_template"] = itiner_out.portable_path(self.itin.get().strip()) if self.itin.get().strip() else ""
+        if self.cfg["output_template"] == "itiner":
+            found = itiner_out.find_template(self.cfg)
+            if not found:
+                raise ValueError("no ITINER template: put it in the tool's 'templates' folder or choose the file "
+                                 "next to 'Output template'")
+            self.itin.set(itiner_out.portable_path(found))
+            self.cfg["itiner_template"] = itiner_out.portable_path(found)
         config.save(self.cfg, SETTINGS)
 
     def _run(self):

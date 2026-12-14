@@ -54,11 +54,43 @@ AUTHOR = "Route Importer"
 
 
 # =================================================================== template
+TOOL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TEMPLATES_DIR = os.path.join(TOOL_DIR, "templates")
+
+
+def find_template(cfg: dict) -> str:
+    """The ITINER template to use: the file chosen in the window / settings (a path relative to the
+    tool folder is allowed), else the template in the tool's 'templates' folder."""
+    p = (cfg.get("itiner_template") or "").strip().strip('"')
+    if p:
+        full = p if os.path.isabs(p) else os.path.join(TOOL_DIR, p)
+        if os.path.isfile(full):
+            return full
+    if os.path.isdir(TEMPLATES_DIR):
+        fs = sorted(f for f in os.listdir(TEMPLATES_DIR)
+                    if f.lower().endswith((".xlsx", ".xls")) and not f.startswith("~$"))
+        fs.sort(key=lambda f: "itiner" not in f.lower())          # an 'ITINER...' file first
+        if fs:
+            return os.path.join(TEMPLATES_DIR, fs[0])
+    return ""
+
+
+def portable_path(p: str) -> str:
+    """Path saved in settings.json: relative when the file is inside the tool folder."""
+    try:
+        full = os.path.abspath(p)
+        if os.path.commonpath([full, TOOL_DIR]) == TOOL_DIR:
+            return os.path.relpath(full, TOOL_DIR).replace("\\", "/")
+    except ValueError:            # other drive on Windows
+        pass
+    return p
+
+
 def load_template(path: str):
     """openpyxl workbook from the ITINER template (.xlsx / .xlsm / .xls)."""
     if not path or not os.path.isfile(path):
-        raise FileNotFoundError(f"ITINER template not found: {path or '(not chosen)'} - choose the ITINER template "
-                                "file (.xls or .xlsx) in the window, or set itiner_template in settings.json")
+        raise FileNotFoundError(f"ITINER template not found: {path or '(not chosen)'} - put it in the tool's "
+                                "'templates' folder, or choose the ITINER template file (.xls / .xlsx) in the window")
     if path.lower().endswith(".xls"):
         return _xls_to_openpyxl(path)
     return load_workbook(path)
@@ -405,7 +437,10 @@ def tunnel_rows(route: Route):
 
 # ===================================================================== write
 def write(route: Route, path: str, cfg: dict, files: list[str]):
-    wb = load_template(cfg.get("itiner_template", ""))
+    chosen = (cfg.get("itiner_template") or "").strip()
+    tpath = find_template(cfg)
+    wb = load_template(tpath)
+    cfg = dict(cfg, itiner_template=tpath)
     missing = [n for n in FILLED + ["Info_General"] if _sheet(wb, n) is None]
     if missing:
         raise ValueError("this is not an ITINER template - tab(s) missing: " + ", ".join(missing))
@@ -414,6 +449,10 @@ def write(route: Route, path: str, cfg: dict, files: list[str]):
 
     def add(status, tab, note, m=None):
         qa.append((status, tab, m, note))
+
+    chosen_missing = bool(chosen) and not os.path.isfile(chosen if os.path.isabs(chosen) else os.path.join(TOOL_DIR, chosen))
+    add("WARN" if chosen_missing else "INFO", "Template", f"ITINER template used: {portable_path(tpath)}"
+        + (f" - the chosen file '{chosen}' was not found, the 'templates' folder one was used" if chosen_missing else ""))
 
     gi = _sheet(wb, "Info_General")
     notes_col = next((c for c in range(1, gi.max_column + 1)
@@ -641,7 +680,7 @@ def _qa_sheet(wb, route, cfg, files, ref, qa):
     for c in ws[hr]:
         c.font, c.fill = HDR, HDR_FILL
         c.alignment = Alignment(horizontal="center")
-    tab_order = {t: i for i, t in enumerate(["Info_General"] + FILLED + list(NOT_IN_DATA) + ["Route data"])}
+    tab_order = {t: i for i, t in enumerate(["Template", "Info_General"] + FILLED + list(NOT_IN_DATA) + ["Route data"])}
     for st, tab, m, note in sorted(qa, key=lambda q: (order.get(q[0], 9), tab_order.get(q[1], 99),
                                                       q[2] if q[2] is not None else -1e9)):
         ws.append([st, tab, km(m), fmt_chainage(m) if m is not None else "", note])

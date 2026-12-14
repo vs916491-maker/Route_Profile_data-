@@ -1,4 +1,4 @@
-# Route Importer  (v0.6.0)
+# Route Importer  (v0.6.2)
 
 Offline tool: customer GAD / L-section drawings (DWG, DXF, PDF) or LandXML alignments → route-input Excel
 in one of two **output templates** (dropdown in the window):
@@ -70,9 +70,11 @@ Output:
   save them as DWG/DXF in MicroStation or AutoCAD (DGNIMPORT), or use the LandXML export.
 
 ## ITINER output (Output template = 2 - ITINER)
-Choose the ITINER template file (`.xls` or `.xlsx`, e.g. a CAF `Rec_<line>_Track01.xls`) next to *Output template*.
-The template is only read – never changed – and is **not** part of this repository (CAF file; `.gitignore` blocks it).
-Command line: `... -t itiner --itiner-template "C:\...\Rec_M5_Mainline_Track01.xls"`.
+The blank CAF ITINER template is **built in**: `templates/ITINER_Template.xlsx` is used automatically – nothing to choose.
+To use another template (e.g. a newer CAF version), put it in the `templates` folder (a file with *ITINER* in its name
+is taken first) or pick it with the *...* button next to *Output template*; the choice is remembered in settings.json
+(relative to the tool folder, so the setup can be copied to another laptop). The template is only read – never changed.
+Command line: `... -t itiner` (built-in template) or `... -t itiner --itiner-template "C:\...\other_template.xls"`.
 Output: `<name>_ITINER.xlsx` per route / track; the template's tabs, formats, formulas and drop-downs are kept.
 
 | Tab | Filled with |

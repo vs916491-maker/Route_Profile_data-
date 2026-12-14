@@ -4,6 +4,9 @@
 *.dxf
 *.xlsx
 *.xls
+# ...except the blank ITINER template the tool uses by default
+!templates/*.xlsx
+!templates/*.xls
 *.csv
 sample_output/
 wheels/

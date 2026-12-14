@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.6.2 - 2026-12-14
+- **ITINER template built in**: blank CAF template in `templates/ITINER_Template.xlsx` (no route data), used
+  automatically; another template can still be chosen or dropped into `templates`. Template path saved relative to
+  the tool folder; a chosen file that no longer exists falls back to the built-in one (QA WARN).
+
 ## v0.6.1 - 2026-12-14
 - install_packages.py: a 'wheels' folder made before a new package was added no longer stops the install -
   missing packages are tried one by one (folder first, then internet). xlrd is optional (only for .xls ITINER templates).

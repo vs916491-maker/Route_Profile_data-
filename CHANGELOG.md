@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.6.1 - 2026-12-14
+- install_packages.py: a 'wheels' folder made before a new package was added no longer stops the install -
+  missing packages are tried one by one (folder first, then internet). xlrd is optional (only for .xls ITINER templates).
+
 ## v0.6.0 - 2026-12-14
 - **Output template dropdown**: 1 - SEC Simulator (as before, default) or 2 - ITINER. ITINER writes the route into
   the user's own CAF ITINER template (.xls / .xlsx): Perfil_Vertical (with the template's Distance / Altitude

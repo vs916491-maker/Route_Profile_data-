@@ -14,6 +14,23 @@ REQ = os.path.join(HERE, "requirements.txt")
 WHEELS = os.path.join(HERE, "wheels")
 
 
+PACKAGES = [("numpy", "numpy"), ("openpyxl", "openpyxl"), ("pypdfium2", "pypdfium2"), ("ezdxf", "ezdxf"),
+            ("rapidocr_onnxruntime", "rapidocr_onnxruntime"), ("xlrd", "xlrd")]
+# the tool works without these; only one feature needs them
+OPTIONAL = {"xlrd": "needed only for an ITINER template saved as .xls - put xlrd-*.whl in 'wheels', "
+                    "or save the template as .xlsx in Excel"}
+
+
+def _importable(mod):
+    import importlib
+    importlib.invalidate_caches()
+    try:
+        importlib.import_module(mod)
+        return True
+    except Exception:
+        return False
+
+
 def run(args):
     print(">", " ".join(args))
     return subprocess.call(args)
@@ -31,13 +48,24 @@ def main():
     else:
         print("Installing from the internet (one time only)...\n")
     code = run(cmd)
+    if code and os.path.isdir(WHEELS):
+        # the wheels folder may be older than requirements.txt (e.g. made before xlrd was added):
+        # install whatever is still missing, one by one - first from the folder, then from the internet
+        print("\nSome packages are not in the 'wheels' folder - trying them one by one ...\n")
+        for mod, pkg in PACKAGES:
+            if not _importable(mod):
+                if run([sys.executable, "-m", "pip", "install", "--user", "--no-index", "--find-links", WHEELS, pkg]):
+                    run([sys.executable, "-m", "pip", "install", "--user", pkg])
     print()
     ok = True
-    for mod in ("numpy", "openpyxl", "pypdfium2", "ezdxf", "rapidocr_onnxruntime", "xlrd", "tkinter"):
+    for mod, _ in PACKAGES + [("tkinter", "")]:
         try:
             __import__(mod)
             print(f"  OK       {mod}")
         except Exception as e:
+            if mod in OPTIONAL:
+                print(f"  MISSING  {mod}  (optional: {OPTIONAL[mod]})")
+                continue
             ok = False
             print(f"  MISSING  {mod}  ({e.__class__.__name__}: {e})")
     print()

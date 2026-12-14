@@ -3,3 +3,4 @@ openpyxl
 pypdfium2
 ezdxf
 rapidocr_onnxruntime
+xlrd

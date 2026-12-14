@@ -4,7 +4,7 @@ from __future__ import annotations
 import os
 import re
 
-from . import excel_out
+from . import excel_out, itiner_out
 from .bands import interpret
 from .cadlabels import assemble, interpret_sheet as interpret_labels, parse_route, transfer_stations
 from .cadprofile import chain_profiles
@@ -102,19 +102,25 @@ def run(files: list[str], out_dir: str, project: str, cfg: dict, log=print, shee
 
 
 def _write(route, out_dir, stem, cfg, files, log):
-    path = os.path.join(out_dir, f"{stem}_Route_Input.xlsx")
+    # output template: 'sec' = SEC simulator route input, 'itiner' = CAF ITINER track file
+    itiner = str(cfg.get("output_template", "sec")).lower().startswith("itiner")
+    writer = itiner_out.write if itiner else excel_out.write
+    suffix = "_ITINER" if itiner else "_Route_Input"
+    path = os.path.join(out_dir, f"{stem}{suffix}.xlsx")
     try:
-        excel_out.write(route, path, cfg, files)
+        writer(route, path, cfg, files)
     except PermissionError:
         # the old file is open in Excel (Windows locks it): write a new file next to it
         import time
         old = os.path.basename(path)
-        path = os.path.join(out_dir, f"{stem}_Route_Input_{time.strftime('%H%M%S')}.xlsx")
+        path = os.path.join(out_dir, f"{stem}{suffix}_{time.strftime('%H%M%S')}.xlsx")
         log(f"  {old} is open in Excel (or read-only) - saved as {os.path.basename(path)} instead. "
             "Close the old file in Excel to keep the usual name next time.")
-        excel_out.write(route, path, cfg, files)
-    nf = sum(q["status"] == "FAIL" for q in route.qa)
-    nw = sum(q["status"] == "WARN" for q in route.qa)
+        writer(route, path, cfg, files)
+    qa = [q["status"] for q in route.qa]
+    if itiner and getattr(route, "itiner_qa", None) is not None:
+        qa = [q[0] for q in route.itiner_qa]
+    nf, nw = qa.count("FAIL"), qa.count("WARN")
     log(f"  -> {os.path.basename(path)}: {len(route.stations)} stations, {len(route.gradients)} gradients, "
         f"{len(route.curves)} curves, {len(route.vcurves)} vertical curves | QA {nf} FAIL, {nw} WARN")
     return path

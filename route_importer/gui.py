@@ -35,10 +35,15 @@ def _num(v):
     return str(int(v)) if float(v) == int(float(v)) else str(v)
 
 
+TEMPLATES = [("sec", "1 - SEC Simulator (route input)"),
+             ("itiner", "2 - ITINER (CAF template + QA sheet)")]
+TEMPLATES_BY_KEY = dict(TEMPLATES)
+
+
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("Route Importer - GAD drawings to SEC route input")
+        self.title("Route Importer - GAD drawings / LandXML to SEC or ITINER route input")
         self.geometry("1000x820")
         self.cfg = config.load(SETTINGS)
         self.files: list[str] = []
@@ -57,6 +62,21 @@ class App(tk.Tk):
         self.out = tk.StringVar(value=os.path.expanduser("~"))
         ttk.Entry(top, textvariable=self.out, width=40).pack(side="left", padx=6)
         ttk.Button(top, text="...", width=3, command=self._pick_out).pack(side="left")
+
+        tp = ttk.Frame(self); tp.pack(fill="x", **pad)
+        ttk.Label(tp, text="Output template").pack(side="left")
+        self.tmpl = tk.StringVar(value=TEMPLATES_BY_KEY.get(self.cfg.get("output_template", "sec"), TEMPLATES[0][1]))
+        cb = ttk.Combobox(tp, textvariable=self.tmpl, width=34, state="readonly", values=[t[1] for t in TEMPLATES])
+        cb.pack(side="left", padx=6)
+        cb.bind("<<ComboboxSelected>>", lambda e: self._tmpl_changed())
+        self.itl = ttk.Label(tp, text="ITINER template file")
+        self.itl.pack(side="left", padx=(20, 0))
+        self.itin = tk.StringVar(value=self.cfg.get("itiner_template", ""))
+        self.ite = ttk.Entry(tp, textvariable=self.itin, width=48)
+        self.ite.pack(side="left", padx=6)
+        self.itb = ttk.Button(tp, text="...", width=3, command=self._pick_itiner)
+        self.itb.pack(side="left")
+        self._tmpl_changed()
 
         mid = ttk.Frame(self); mid.pack(fill="both", expand=False, **pad)
         lf = ttk.LabelFrame(mid, text="Drawings (PDF, DXF, DWG) or LandXML alignment (.xml) - one section can have many files")
@@ -114,7 +134,7 @@ class App(tk.Tk):
         ttk.Button(rb, text="Clear", command=lambda: self.route.delete("1.0", "end")).pack(fill="x", padx=4, pady=2)
 
         rf = ttk.Frame(self); rf.pack(fill="x", **pad)
-        self.btn = ttk.Button(rf, text="Create route Excel", command=self._run)
+        self.btn = ttk.Button(rf, text="Create route Excel", command=self._run)   # SEC or ITINER file
         self.btn.pack(side="left")
         ttk.Button(rf, text="Open output folder", command=self._open_out).pack(side="left", padx=8)
         self.pb = ttk.Progressbar(rf, mode="indeterminate", length=200); self.pb.pack(side="left", padx=8)
@@ -128,6 +148,21 @@ class App(tk.Tk):
     # --------------------------------------------------------------- actions
     def _say(self, s):
         self.log.insert("end", s + ("\n" if not s.endswith("\n") else "")); self.log.see("end")
+
+    def _tmpl_key(self):
+        return next(k for k, lab in TEMPLATES if lab == self.tmpl.get())
+
+    def _tmpl_changed(self):
+        on = self._tmpl_key() == "itiner"
+        for w in (self.ite, self.itb):
+            w.state(["!disabled"] if on else ["disabled"])
+        self.itl.configure(foreground="" if on else "grey")
+
+    def _pick_itiner(self):
+        f = filedialog.askopenfilename(title="ITINER template (CAF track file)",
+                                       filetypes=[("ITINER template", "*.xls *.xlsx"), ("All", "*.*")])
+        if f:
+            self.itin.set(f)
 
     def _pick_out(self):
         d = filedialog.askdirectory(initialdir=self.out.get())
@@ -192,6 +227,10 @@ class App(tk.Tk):
         self.cfg["route_stations"] = self.route.get("1.0", "end").strip()
         self.cfg["ocr"] = self.ocr.get()
         self.cfg["sec_comment_column"] = self.cmt.get()
+        self.cfg["output_template"] = self._tmpl_key()
+        self.cfg["itiner_template"] = self.itin.get().strip()
+        if self.cfg["output_template"] == "itiner" and not os.path.isfile(self.cfg["itiner_template"]):
+            raise ValueError("choose the ITINER template file (.xls or .xlsx) next to 'Output template'")
         config.save(self.cfg, SETTINGS)
 
     def _run(self):
@@ -224,7 +263,7 @@ class App(tk.Tk):
                 else:
                     self.pb.stop(); self.btn.state(["!disabled"])
                     if val:
-                        self._say("Done:\n  " + "\n  ".join(val) + "\nOpen the QA sheet first.")
+                        self._say("Done:\n  " + "\n  ".join(val) + "\nOpen the QA sheet first (ITINER file: last tab).")
                     else:
                         self._say("No output written - see messages above.")
         except queue.Empty:

@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.6.0 - 2026-12-14
+- **Output template dropdown**: 1 - SEC Simulator (as before, default) or 2 - ITINER. ITINER writes the route into
+  the user's own CAF ITINER template (.xls / .xlsx): Perfil_Vertical (with the template's Distance / Altitude
+  formulas), Perfil_Horizontal, Limites_Velocidad, Stations, Factor_Tunel and the Info_General switches; tabs with
+  no data in drawings / LandXML left blank with a note; QA sheet as the last tab. CLI: `-t itiner --itiner-template`.
+- Checked on Copenhagen M5 Track 1 (LandXML V2.10) against CAF's ITINER file: all profile, curve, speed and tunnel
+  rows identical within 1 m; levels rebuilt from the slope rows within 1 mm of the design levels.
+- LandXML stations: platform extent (ends of the `<CODE> STATION` alignment) kept for ITINER Initial / Final KP.
+- New package `xlrd` (reads .xls templates) - run install_packages.py once.
+
 ## v0.5.1 - 2026-11-21
 - **Tunnels in the route box**: `TUNNEL 23385 - END`, optional `[Track 2]` to aim at one output; they
   replace the tunnels read from drawings and fill the Tunnels sheet for LandXML routes.

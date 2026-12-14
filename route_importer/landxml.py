@@ -204,9 +204,10 @@ def station_points(aligns):
         i = max(k for k in range(len(pts) - 1) if pts[k][0] <= mid) if pts[0][0] <= mid else 0
         j = min(i + 1, len(pts) - 1)
         t = 0.0 if j == i else (mid - pts[i][0]) / (pts[j][0] - pts[i][0])
-        out.append({"name": m.group(1).strip().upper(),
+        out.append({"name": m.group(1).strip().upper(), "label": a["name"].strip(),
                     "x": pts[i][1] + t * (pts[j][1] - pts[i][1]), "y": pts[i][2] + t * (pts[j][2] - pts[i][2]),
-                    "z": z_at(a["pvis"], mid)})
+                    "z": z_at(a["pvis"], mid),
+                    "ends": [(pts[0][1], pts[0][2]), (pts[-1][1], pts[-1][2])]})
     return out
 
 
@@ -230,7 +231,10 @@ def build(a: dict, stations: list, cfg: dict, src: str) -> Route:
     for s in stations:
         ch, d = project(pts, s["x"], s["y"])
         if d <= 15 and r.start - 1 <= ch <= r.end + 1:
-            st.append({"name": s["name"], "ch": round(ch, 3), "offset": d})
+            ends = sorted(project(pts, x, y)[0] for x, y in s.get("ends", []))
+            st.append({"name": s["name"], "label": s.get("label"), "ch": round(ch, 3), "offset": d,
+                       # platform extent (ends of the station alignment on this track) - ITINER Initial / Final KP
+                       "from": round(ends[0], 3) if ends else None, "to": round(ends[-1], 3) if ends else None})
     st.sort(key=lambda s: s["ch"])
     for i, s in enumerate(st):
         term = i == 0 or i == len(st) - 1

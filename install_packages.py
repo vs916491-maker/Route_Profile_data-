@@ -33,7 +33,7 @@ def main():
     code = run(cmd)
     print()
     ok = True
-    for mod in ("numpy", "openpyxl", "pypdfium2", "ezdxf", "rapidocr_onnxruntime", "tkinter"):
+    for mod in ("numpy", "openpyxl", "pypdfium2", "ezdxf", "rapidocr_onnxruntime", "xlrd", "tkinter"):
         try:
             __import__(mod)
             print(f"  OK       {mod}")

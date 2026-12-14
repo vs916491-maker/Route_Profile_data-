@@ -1,7 +1,9 @@
-# Route Importer  (v0.5.1)
+# Route Importer  (v0.6.0)
 
-Offline tool: customer GAD / L-section drawings (DWG, DXF, PDF) → SEC route-input Excel
-(same layout as `RS17_Line7_Route_Input_v1.3.xlsx`, plus extra tabs).
+Offline tool: customer GAD / L-section drawings (DWG, DXF, PDF) or LandXML alignments → route-input Excel
+in one of two **output templates** (dropdown in the window):
+1. **SEC Simulator** – same layout as `RS17_Line7_Route_Input_v1.3.xlsx`, plus extra tabs (default)
+2. **ITINER** – CAF's ITINER track file, written into *your own* ITINER template, with a QA sheet as the last tab
 
 ## Install (once)
 1. Python 3.9+ on the laptop (python.org installer, with "tcl/tk and IDLE" ticked).
@@ -66,6 +68,29 @@ Output:
   a value get an empty dwell_s cell and a QA WARN (the simulator would take it as 0 s).
 - MicroStation **.dgn** drawings are listed but cannot be read (Bentley's compressed format):
   save them as DWG/DXF in MicroStation or AutoCAD (DGNIMPORT), or use the LandXML export.
+
+## ITINER output (Output template = 2 - ITINER)
+Choose the ITINER template file (`.xls` or `.xlsx`, e.g. a CAF `Rec_<line>_Track01.xls`) next to *Output template*.
+The template is only read – never changed – and is **not** part of this repository (CAF file; `.gitignore` blocks it).
+Command line: `... -t itiner --itiner-template "C:\...\Rec_M5_Mainline_Track01.xls"`.
+Output: `<name>_ITINER.xlsx` per route / track; the template's tabs, formats, formulas and drop-downs are kept.
+
+| Tab | Filled with |
+|---|---|
+| Perfil_Vertical | one row per change point: tangents (initial = final slope) and vertical curves (initial = grade in, final = grade out), ‰; Distance / Altitude columns keep the template formulas, Altitude starts at the design level |
+| Perfil_Horizontal | TS (0 → R), SC (R), CS (R → 0), ST (0) with cant; radius + right, − left; compound curves R1 → R2 in one row |
+| Limites_Velocidad | speed limits (+ a closing row at the route end) |
+| Stations | Inicio / stations / Fin; Initial–Final KP = platform extent (LandXML `<CODE> STATION` alignment ends; drawings: stop point), stop time from `NAME dwell=17`, Type = Info_General electrification type |
+| Factor_Tunel | 1 / 1 outside tunnels; tunnel rows **blank (yellow) – factor set by CAF** |
+| Info_General | Slopes = 1, Curves = 1, Speed limit = 0 (variable), tunnel factor 0 (tunnels given) or −1 (none); notes in its NOTES column; electrification kept from the template (QA WARN) |
+| other tabs | acceleration limits, performance, braking speed, auxiliaries, coasting, catenary per KP, hybrid, fuel cell, battery, wind – **not in drawings / LandXML: left blank with a note** (rows already in the template are kept, QA WARN) |
+| QA (last tab) | every tab: rows written, what was left blank and why, level check (levels rebuilt from the slope rows vs design levels), plus the route checks |
+
+KP in km (mm precision); `References` = `TrackNN` from the track name (setting `itiner_reference` to force one).
+For the origin station use `PRB dwell=0` (as CAF's M5 file). Yellow cells = not in the data, see the cell note.
+Checked on Copenhagen M5 Track 1 against CAF's `Rec_M5_Mainline_Track01.xls`: Perfil_Vertical 56/56, Perfil_Horizontal 84/84,
+Limites_Velocidad 34/34, Factor_Tunel 3/3 rows identical (KP within 1 m – CAF rounded KP to the metre);
+Stations within 0.1–3.1 m (platform ends from the LandXML).
 
 ## How it reads drawings
 | Input | How |

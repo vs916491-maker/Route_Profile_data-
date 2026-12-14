@@ -32,6 +32,9 @@ DEFAULTS = {
     "ocr": "auto",                 # auto | always | never
     "ocr_dpi": 300,
     # output
+    "output_template": "sec",      # 'sec' = SEC simulator route input | 'itiner' = CAF ITINER track file
+    "itiner_template": "",         # path of the ITINER template (.xls / .xlsx) - CAF's file, not in this repo
+    "itiner_reference": "",        # 'References' column; blank = TrackNN from the track name, else Track01
     "sec_comment_column": True,    # extra 'comment' column on Gradients / Curves / SpeedLimits
     "row_keywords": {},            # extra band-label words, e.g. {"rail": ["PROPOSED RL"]}
 }
